@@ -134,10 +134,12 @@ export function VideoCard({
         )}
       </a>
 
+      <div className="video-details">
       <div className="video-top">
         <div className="video-heading-group">
           <h3 className="video-title">{video.topic}</h3>
           <div className="video-meta">
+            <span className="owner-chip" data-editor={video.editor}>{video.editor}</span>
             <span>{formatVideoDate(video.created_at)}</span>
             {complete && (
               <span className="complete-badge">
@@ -189,6 +191,7 @@ export function VideoCard({
         <span>{publishedChannels} of {platforms.length} published</span>
       </div>
       <progress className="channel-progress" value={publishedChannels} max={platforms.length} aria-label="Published channels" />
+      </div>
       {canTogglePlatforms ? (
         <div className="platforms" aria-label="Publishing status">
           {platforms.map(({ key, label, icon: Icon }) => {

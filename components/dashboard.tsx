@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BarChart3,
+  LibraryBig,
+  LayoutGrid,
+  Film,
   CheckCircle2,
   CalendarDays,
   Clock3,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   X,
@@ -17,10 +21,19 @@ import { canPublishVideos, type WorkspaceAccess } from "@/lib/auth";
 import { editors, type Editor, type Video } from "@/lib/types";
 import { isComplete, matchesFilter, type VideoFilter } from "@/lib/video-utils";
 import { Brand } from "@/components/brand";
-import { EditorColumn } from "@/components/editor-column";
+import { VideoCard } from "@/components/video-card";
 import { VideoModal } from "@/components/video-modal";
 
 type AuthorizedAccess = Exclude<WorkspaceAccess, { kind: "unauthorized" }>;
+
+const desktopQuery = "(min-width: 62rem)";
+function subscribeToLayout(onChange: () => void) {
+  const query = window.matchMedia(desktopQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const isDesktopLayout = () => window.matchMedia(desktopQuery).matches;
+const defaultServerLayout = () => false;
 
 export function Dashboard({
   videos,
@@ -30,23 +43,37 @@ export function Dashboard({
   access: AuthorizedAccess;
 }) {
   const router = useRouter();
+  const desktop = useSyncExternalStore(subscribeToLayout, isDesktopLayout, defaultServerLayout);
+  const [desktopOpen, setDesktopOpen] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const sidebarOpen = desktop ? desktopOpen : mobileOpen;
+  const toggleLabel = sidebarOpen ? "Collapse sidebar" : "Expand sidebar";
   const [signingOut, startTransition] = useTransition();
   const [filter, setFilter] = useState<VideoFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [modalEditor, setModalEditor] = useState<Editor | null>(null);
+  const [selectedEditor, setSelectedEditor] = useState<Editor | null>(null);
   const [toast, setToast] = useState("");
   const [signOutError, setSignOutError] = useState("");
 
   const isEditorView = access.kind === "editor";
   const canTogglePlatforms = canPublishVideos(access);
-  const visibleEditors: readonly Editor[] = isEditorView ? [access.editor] : editors;
   const lockedEditor = isEditorView ? access.editor : undefined;
-
-  const complete = useMemo(() => videos.filter(isComplete).length, [videos]);
-  const filtered = useMemo(
-    () => videos.filter((video) => matchesFilter(video, filter, searchQuery)),
-    [videos, filter, searchQuery],
+  const currentEditor = lockedEditor ?? selectedEditor;
+  const queue = useMemo(
+    () => currentEditor ? videos.filter((video) => video.editor === currentEditor) : videos,
+    [currentEditor, videos],
   );
+  const complete = useMemo(() => queue.filter(isComplete).length, [queue]);
+  const filtered = useMemo(
+    () => queue.filter((video) => matchesFilter(video, filter, searchQuery)),
+    [queue, filter, searchQuery],
+  );
+  const statusFilters = [
+    { value: "all", label: "Total videos", count: queue.length, icon: LibraryBig },
+    { value: "in_progress", label: "In progress", count: queue.length - complete, icon: Clock3 },
+    { value: "completed", label: "Published", count: complete, icon: CheckCircle2 },
+  ] as const;
 
   useEffect(() => {
     if (!toast) return;
@@ -74,99 +101,59 @@ export function Dashboard({
   }).format(new Date());
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <Brand />
-        <div className="top-actions">
-          <span className="team-pill">
-            <span className="team-dot" aria-hidden="true" />{" "}
-            {isEditorView ? `${access.editor} · Editor queue` : "Management · Overall view"}
-          </span>
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={logout}
-            disabled={signingOut}
-          >
-            <LogOut size={17} aria-hidden="true" /> {signingOut ? "Signing out…" : "Sign out"}
+    <div className="studio" data-sidebar-open={sidebarOpen}>
+      <aside className="studio-rail" aria-label="Workspace sidebar">
+        <div className="rail-heading">
+          <Brand />
+          <button type="button" className="rail-toggle" title={toggleLabel}
+            aria-label={toggleLabel} aria-expanded={sidebarOpen} aria-controls="sidebar-content"
+            onClick={() => desktop ? setDesktopOpen(!desktopOpen) : setMobileOpen(!mobileOpen)}>
+            {sidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
           </button>
         </div>
-      </header>
-      <main className="dashboard">
-        {signOutError && (
-          <p className="form-error" role="alert" aria-live="polite">
-            {signOutError}
-          </p>
-        )}
-        <section className="hero">
-          <div>
-            <span className="date-label"><CalendarDays size={15} aria-hidden="true" />{date}</span>
-            <h1>{isEditorView ? `${access.editor}’s publishing queue` : "Publishing overview"}</h1>
-            <p>
-              {isEditorView
-                ? "Add your ready edits and track publishing across every channel."
-                : "Track every approved edit across Hamza, Nabeel, and Admin through to the final post."}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => setModalEditor(lockedEditor ?? "Admin")}
-          >
-            <Plus size={18} aria-hidden="true" /> Add video
-          </button>
-        </section>
-        <section className="stats" aria-label="Publishing totals">
-          <div className="stat-card">
-            <span className="stat-icon" aria-hidden="true">
-              <BarChart3 size={21} />
-            </span>
-            <div>
-              <div className="stat-value">{videos.length}</div>
-              <div className="stat-label">{isEditorView ? "Your videos" : "Total videos"}</div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <span className="stat-icon orange" aria-hidden="true">
-              <Clock3 size={21} />
-            </span>
-            <div>
-              <div className="stat-value">{videos.length - complete}</div>
-              <div className="stat-label">In progress</div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <span className="stat-icon green" aria-hidden="true">
-              <CheckCircle2 size={21} />
-            </span>
-            <div>
-              <div className="stat-value">{complete}</div>
-              <div className="stat-label">Fully published</div>
-            </div>
-          </div>
-        </section>
-        <div className="queue-heading"><h2>Publishing queue</h2><span>{filtered.length} {filtered.length === 1 ? "video" : "videos"}</span></div>
-        <div className="toolbar">
-          <div className="toolbar-controls">
-            <div className="tabs" role="group" aria-label="Filter videos">
-              {(
-                [
-                  ["all", "All videos"],
-                  ["in_progress", "In progress"],
-                  ["completed", "Published"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`tab ${filter === value ? "active" : ""}`}
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                >
-                  {label}
+        <div id="sidebar-content" className="rail-content" hidden={!sidebarOpen}>
+          {!isEditorView && (
+            <div className="queue-picker" role="group" aria-label="Choose a publishing queue">
+              <h2>Editor queues</h2>
+              {[null, ...editors].map((editor) => (
+                <button key={editor ?? "all"} type="button" aria-pressed={currentEditor === editor}
+                  onClick={() => setSelectedEditor(editor)}>
+                  {editor ? <span className="owner-initial" data-editor={editor}>{editor[0]}</span> : <LayoutGrid size={18} />}
+                  {editor ?? "All editors"}
+                  <span className="rail-count">{editor ? videos.filter(video => video.editor === editor).length : videos.length}</span>
                 </button>
               ))}
             </div>
+          )}
+          <div className="rail-account">
+            <span>{isEditorView ? access.editor : "Management"}</span>
+            <button type="button" onClick={logout} disabled={signingOut} aria-label="Sign out">
+              <LogOut size={18} /> <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main className="studio-main">
+        {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
+        <header className="studio-heading">
+          <div>
+            <span className="studio-date"><CalendarDays size={15} aria-hidden="true" />{date}</span>
+            <h1>{currentEditor ? `${currentEditor}’s queue` : "Publishing overview"}</h1>
+          </div>
+          <button type="button" className="primary-button" onClick={() => setModalEditor(currentEditor ?? "Admin")}>
+            <Plus size={18} /> Add video
+          </button>
+        </header>
+        <div className="studio-metrics" role="group" aria-label="Filter queue by publishing status">
+          {statusFilters.map(({ value, label, count, icon: Icon }) => (
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              <Icon size={19} aria-hidden="true" /><strong>{count}</strong><span>{label}</span>
+            </button>
+          ))}
+        </div>
+        <section className="library" aria-labelledby="library-title">
+          <header className="library-toolbar">
+            <div className="library-title"><h2 id="library-title">Publishing queue</h2><span aria-label={`${filtered.length} videos shown`}>{filtered.length}</span></div>
             <search className="search-wrap">
               <Search size={16} className="search-icon" aria-hidden="true" />
               <input
@@ -190,20 +177,25 @@ export function Dashboard({
                 </button>
               )}
             </search>
-          </div>
-        </div>
-        <section className={`editor-grid ${isEditorView ? "single" : ""}`}>
-          {visibleEditors.map((editor) => (
-            <EditorColumn
-              key={editor}
-              editor={editor}
-              lockedEditor={lockedEditor}
-              canTogglePlatforms={canTogglePlatforms}
-              videos={filtered.filter((v) => v.editor === editor)}
-              onAdd={() => setModalEditor(editor)}
-              onNotify={setToast}
-            />
-          ))}
+          </header>
+          {filtered.length ? (
+            <div className="library-feed">
+              {filtered.map(video => (
+                <VideoCard key={video.id} video={video} lockedEditor={lockedEditor}
+                  canTogglePlatforms={canTogglePlatforms} onNotify={setToast} />
+              ))}
+            </div>
+          ) : (
+            <div className="library-empty">
+              <Film size={30} aria-hidden="true" />
+              <h3>{queue.length ? "No matching videos" : "This queue is empty"}</h3>
+              {queue.length ? (
+                <button type="button" className="secondary-button" onClick={() => { setSearchQuery(""); setFilter("all"); }}>Clear filters</button>
+              ) : (
+                <button type="button" className="secondary-button" onClick={() => setModalEditor(currentEditor ?? "Admin")}>Add the first video</button>
+              )}
+            </div>
+          )}
         </section>
       </main>
       {modalEditor && (
