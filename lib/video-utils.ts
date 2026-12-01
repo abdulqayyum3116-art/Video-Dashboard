@@ -2,13 +2,80 @@ import type { PlatformKey, Video } from "@/lib/types";
 
 export type VideoFilter = "all" | "in_progress" | "completed";
 
-export function isComplete(video: Video): boolean {
-  return video.facebook_instagram_status && video.youtube_status && video.linkedin_status && video.threads_status;
+const DRIVE_FILE_ID_PATTERN = /^[a-zA-Z0-9_-]{10,}$/;
+
+/** Extracts a Google Drive file ID from common file sharing URLs, returning null for folders or invalid links. */
+export function extractGoogleDriveFileId(driveUrl: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(driveUrl);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:" || parsed.hostname !== "drive.google.com") {
+    return null;
+  }
+
+  if (parsed.pathname.includes("/folders/")) {
+    return null;
+  }
+
+  const fileMatch = parsed.pathname.match(/\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
+  if (fileMatch?.[1] && DRIVE_FILE_ID_PATTERN.test(fileMatch[1])) {
+    return fileMatch[1];
+  }
+
+  if (
+    parsed.pathname === "/open" ||
+    parsed.pathname === "/uc" ||
+    parsed.pathname === "/thumbnail"
+  ) {
+    const queryId = parsed.searchParams.get("id");
+    if (queryId && DRIVE_FILE_ID_PATTERN.test(queryId)) {
+      return queryId;
+    }
+  }
+
+  return null;
 }
 
-export function matchesFilter(video: Video, filter: VideoFilter): boolean {
-  if (filter === "all") return true;
-  return filter === "completed" ? isComplete(video) : !isComplete(video);
+/** Returns ordered candidate thumbnail URLs for a Google Drive file link. */
+export function getGoogleDriveThumbnailUrls(driveUrl: string, width = 800): string[] {
+  const fileId = extractGoogleDriveFileId(driveUrl);
+  if (!fileId) return [];
+  return [
+    `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${width}`,
+    `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w${width}`,
+  ];
+}
+
+export function isComplete(video: Video): boolean {
+  return (
+    video.facebook_instagram_status &&
+    video.youtube_status &&
+    video.linkedin_status &&
+    video.threads_status
+  );
+}
+
+export function publishedCount(video: Video): number {
+  return (
+    Number(video.facebook_instagram_status) +
+    Number(video.youtube_status) +
+    Number(video.linkedin_status) +
+    Number(video.threads_status)
+  );
+}
+
+export function matchesFilter(video: Video, filter: VideoFilter, searchQuery = ""): boolean {
+  const statusMatch =
+    filter === "all" ? true : filter === "completed" ? isComplete(video) : !isComplete(video);
+  if (!statusMatch) return false;
+
+  const query = searchQuery.trim().toLowerCase();
+  if (!query) return true;
+  return video.topic.toLowerCase().includes(query);
 }
 
 export function statusColumn(platform: PlatformKey) {
@@ -20,5 +87,9 @@ export function timestampColumn(platform: PlatformKey) {
 }
 
 export function formatVideoDate(date: string): string {
-  return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(date));
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "Unknown date";
+  return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(
+    parsed,
+  );
 }

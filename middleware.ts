@@ -1,19 +1,34 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/lib/database.types";
+import { getSupabaseConfig, hasSupabaseConfig } from "@/lib/supabase/config";
+
+function withNoStoreHeaders(response: NextResponse) {
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
 
-  const supabase = createServerClient(url, key, {
+  if (!hasSupabaseConfig()) {
+    return withNoStoreHeaders(response);
+  }
+
+  const { url, key } = getSupabaseConfig();
+
+  const supabase = createServerClient<Database>(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        if (headers) {
+          Object.entries(headers).forEach(([headerName, value]) => {
+            response.headers.set(headerName, value);
+          });
+        }
       },
     },
   });
@@ -24,14 +39,14 @@ export async function middleware(request: NextRequest) {
   if (!user && !isLogin) {
     const nextUrl = request.nextUrl.clone();
     nextUrl.pathname = "/login";
-    return NextResponse.redirect(nextUrl);
+    return withNoStoreHeaders(NextResponse.redirect(nextUrl));
   }
   if (user && isLogin) {
     const nextUrl = request.nextUrl.clone();
     nextUrl.pathname = "/dashboard";
-    return NextResponse.redirect(nextUrl);
+    return withNoStoreHeaders(NextResponse.redirect(nextUrl));
   }
-  return response;
+  return withNoStoreHeaders(response);
 }
 
 export const config = {

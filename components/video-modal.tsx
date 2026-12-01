@@ -1,46 +1,215 @@
 "use client";
 
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { createVideo, updateVideo } from "@/app/actions";
 import type { Editor, Video } from "@/lib/types";
 
-export function VideoModal({ editor: initialEditor, video, onClose }: { editor: Editor; video?: Video; onClose: () => void }) {
+function isOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
+  const rect = dialog.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
+}
+
+export function VideoModal({
+  editor: initialEditor,
+  lockedEditor,
+  video,
+  onClose,
+  onSaved,
+}: {
+  editor: Editor;
+  lockedEditor?: Editor;
+  video?: Video;
+  onClose: () => void;
+  onSaved?: (message: string) => void;
+}) {
   const router = useRouter();
-  const [editor, setEditor] = useState<Editor>(video?.editor ?? initialEditor);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const editorId = useId();
+  const editorHelpId = useId();
+  const topicId = useId();
+  const topicHelpId = useId();
+  const driveUrlId = useId();
+  const driveUrlHelpId = useId();
+
+  const [editor, setEditor] = useState<Editor>(lockedEditor ?? video?.editor ?? initialEditor);
   const [topic, setTopic] = useState(video?.topic ?? "");
   const [driveUrl, setDriveUrl] = useState(video?.drive_url ?? "");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    function escape(event: KeyboardEvent) { if (event.key === "Escape" && !pending) onClose(); }
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    const handleCancel = (event: Event) => {
+      event.preventDefault();
+      if (!pending) onClose();
+    };
+
+    dialog.addEventListener("cancel", handleCancel);
+
+    let cleanupFallback: (() => void) | undefined;
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const onPointerDown = (event: PointerEvent) => {
+        pressedOutside = isOutsideDialog(event, dialog);
+      };
+      const onPointerUp = (event: PointerEvent) => {
+        if (!pending && pressedOutside && isOutsideDialog(event, dialog)) {
+          onClose();
+        }
+        pressedOutside = false;
+      };
+      dialog.addEventListener("pointerdown", onPointerDown);
+      dialog.addEventListener("pointerup", onPointerUp);
+      cleanupFallback = () => {
+        dialog.removeEventListener("pointerdown", onPointerDown);
+        dialog.removeEventListener("pointerup", onPointerUp);
+      };
+    }
+
+    return () => {
+      dialog.removeEventListener("cancel", handleCancel);
+      cleanupFallback?.();
+      if (dialog.open) dialog.close();
+    };
   }, [onClose, pending]);
 
+  const effectiveEditor = lockedEditor ?? editor;
+
   function submit(event: FormEvent) {
-    event.preventDefault(); setError("");
+    event.preventDefault();
+    setError("");
     startTransition(async () => {
-      const result = video ? await updateVideo({ id: video.id, editor, topic, driveUrl }) : await createVideo({ editor, topic, driveUrl });
-      if (!result.ok) return setError(result.error);
-      onClose(); router.refresh();
+      const result = video
+        ? await updateVideo({ id: video.id, editor: effectiveEditor, topic, driveUrl })
+        : await createVideo({ editor: effectiveEditor, topic, driveUrl });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onSaved?.(video ? "Video updated." : "Video added to queue.");
+      onClose();
+      router.refresh();
     });
   }
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !pending) onClose(); }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <header className="modal-header"><div><h2 id="modal-title">{video ? "Edit video" : "Add ready video"}</h2><p>{video ? "Update the delivery details." : "Add a final edit to the publishing queue."}</p></div><button className="icon-button" onClick={onClose} disabled={pending} aria-label="Close"><X size={19} /></button></header>
-        <form onSubmit={submit}>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="field"><label htmlFor="editor">Editor</label><select id="editor" className="select" value={editor} onChange={(e) => setEditor(e.target.value as Editor)}><option>Hamza</option><option>Nabeel</option></select></div>
-          <div className="field"><label htmlFor="topic">Short topic name</label><input id="topic" className="input" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Q4 product recap" maxLength={120} autoFocus required /><span className="helper">A short name the team will recognize.</span></div>
-          <div className="field"><label htmlFor="driveUrl">Google Drive link</label><input id="driveUrl" className="input" type="url" value={driveUrl} onChange={(e) => setDriveUrl(e.target.value)} placeholder="https://drive.google.com/file/d/…" required /><span className="helper">Make sure the file’s sharing settings allow your team to open it.</span></div>
-          <footer className="modal-footer"><button type="button" className="ghost-button" onClick={onClose} disabled={pending}>Cancel</button><button className="primary-button" disabled={pending}>{pending ? "Saving…" : video ? "Save changes" : "Add video"}</button></footer>
-        </form>
-      </div>
-    </div>
+    <dialog
+      ref={dialogRef}
+      className="modal"
+      aria-labelledby={titleId}
+      {...({ closedby: "any" } as Record<string, string>)}
+    >
+      <header className="modal-header">
+        <div>
+          <h1 id={titleId}>{video ? "Edit video" : "Add ready video"}</h1>
+          <p>{video ? "Update the delivery details." : "Add a final edit to the publishing queue."}</p>
+        </div>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onClose}
+          disabled={pending}
+          aria-label="Close"
+        >
+          <X size={19} />
+        </button>
+      </header>
+      <form onSubmit={submit} aria-labelledby={titleId}>
+        {error && (
+          <p className="form-error" role="alert" aria-live="polite">
+            {error}
+          </p>
+        )}
+        <div className="field">
+          <label htmlFor={editorId}>Editor</label>
+          <select
+            id={editorId}
+            name="editor"
+            className="select"
+            value={effectiveEditor}
+            disabled={Boolean(lockedEditor)}
+            aria-describedby={lockedEditor ? editorHelpId : undefined}
+            onChange={(e) => setEditor(e.target.value as Editor)}
+          >
+            <option value="Hamza">Hamza</option>
+            <option value="Nabeel">Nabeel</option>
+          </select>
+          {lockedEditor && (
+            <span id={editorHelpId} className="helper">
+              Signed in as {lockedEditor}. Videos are scoped to your queue.
+            </span>
+          )}
+        </div>
+        <div className="field">
+          <label htmlFor={topicId}>Short topic name</label>
+          <input
+            id={topicId}
+            name="topic"
+            className="input"
+            value={topic}
+            onChange={(e) => {
+              setTopic(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder="e.g. Q4 product recap"
+            minLength={2}
+            maxLength={120}
+            aria-describedby={topicHelpId}
+            enterKeyHint="next"
+            autoFocus
+            required
+          />
+          <span id={topicHelpId} className="helper">
+            A short name (2–120 characters) the team will recognize.
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor={driveUrlId}>Google Drive link</label>
+          <input
+            id={driveUrlId}
+            name="driveUrl"
+            className="input"
+            type="url"
+            value={driveUrl}
+            onChange={(e) => {
+              setDriveUrl(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder="https://drive.google.com/file/d/…"
+            aria-describedby={driveUrlHelpId}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="done"
+            required
+          />
+          <span id={driveUrlHelpId} className="helper">
+            Use an HTTPS drive.google.com link shared with your team.
+          </span>
+        </div>
+        <footer className="modal-footer">
+          <button type="button" className="ghost-button" onClick={onClose} disabled={pending}>
+            Cancel
+          </button>
+          <button type="submit" className="primary-button" disabled={pending}>
+            {pending ? "Saving…" : video ? "Save changes" : "Add video"}
+          </button>
+        </footer>
+      </form>
+    </dialog>
   );
 }

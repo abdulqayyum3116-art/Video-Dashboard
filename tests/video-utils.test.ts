@@ -1,25 +1,175 @@
-import { describe, expect, it } from "vitest";
-import { isComplete, matchesFilter } from "@/lib/video-utils";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { canManageEditor, canPublishVideos, resolveWorkspaceAccess } from "../lib/auth.ts";
+import {
+  extractGoogleDriveFileId,
+  formatVideoDate,
+  getGoogleDriveThumbnailUrls,
+  isComplete,
+  matchesFilter,
+  publishedCount,
+} from "../lib/video-utils.ts";
+import {
+  isValidGoogleDriveUrl,
+  togglePlatformSchema,
+  updateVideoSchema,
+  videoIdSchema,
+  videoSchema,
+} from "../lib/validation.ts";
 import type { Video } from "@/lib/types";
 
 const video: Video = {
-  id: "1", editor: "Hamza", topic: "Launch", drive_url: "https://drive.google.com/file/d/1",
-  facebook_instagram_status: true, facebook_instagram_published_at: null,
-  youtube_status: true, youtube_published_at: null,
-  linkedin_status: true, linkedin_published_at: null,
-  threads_status: true, threads_published_at: null,
-  created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z",
+  id: "11111111-1111-4111-8111-111111111111",
+  editor: "Hamza",
+  topic: "Q4 Product Launch Recap",
+  drive_url: "https://drive.google.com/file/d/1",
+  facebook_instagram_status: true,
+  facebook_instagram_published_at: null,
+  youtube_status: true,
+  youtube_published_at: null,
+  linkedin_status: true,
+  linkedin_published_at: null,
+  threads_status: true,
+  threads_published_at: null,
+  created_by: null,
+  updated_by: null,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
 };
 
-describe("video completion", () => {
+describe("video completion and filtering", () => {
   it("requires every platform to be published", () => {
-    expect(isComplete(video)).toBe(true);
-    expect(isComplete({ ...video, threads_status: false })).toBe(false);
+    assert.equal(isComplete(video), true);
+    assert.equal(publishedCount(video), 4);
+    assert.equal(isComplete({ ...video, threads_status: false }), false);
+    assert.equal(publishedCount({ ...video, threads_status: false }), 3);
   });
 
-  it("filters completed and in-progress videos", () => {
-    expect(matchesFilter(video, "completed")).toBe(true);
-    expect(matchesFilter(video, "in_progress")).toBe(false);
-    expect(matchesFilter({ ...video, youtube_status: false }, "in_progress")).toBe(true);
+  it("filters completed, in-progress, and searched videos", () => {
+    assert.equal(matchesFilter(video, "completed"), true);
+    assert.equal(matchesFilter(video, "in_progress"), false);
+    assert.equal(matchesFilter({ ...video, youtube_status: false }, "in_progress"), true);
+    assert.equal(matchesFilter(video, "all", "launch"), true);
+    assert.equal(matchesFilter(video, "all", "onboarding"), false);
+  });
+
+  it("handles invalid dates safely", () => {
+    assert.equal(formatVideoDate("not-a-date"), "Unknown date");
+    assert.notEqual(formatVideoDate(video.created_at), "Unknown date");
+  });
+});
+
+describe("validation schemas", () => {
+  it("accepts valid Google Drive HTTPS sharing links and rejects spoofed or bare URLs", () => {
+    assert.equal(isValidGoogleDriveUrl("https://drive.google.com/file/d/abc123/view"), true);
+    assert.equal(isValidGoogleDriveUrl("https://drive.google.com/"), false);
+    assert.equal(isValidGoogleDriveUrl("http://drive.google.com/file/d/abc123"), false);
+    assert.equal(isValidGoogleDriveUrl("https://drive.google.com.evil.com/file/d/abc123"), false);
+  });
+
+  it("validates video creation, update, and platform toggle payloads", () => {
+    assert.equal(
+      videoSchema.safeParse({
+        editor: "Nabeel",
+        topic: "  Spring Release  ",
+        driveUrl: "https://drive.google.com/file/d/xyz",
+      }).success,
+      true,
+    );
+
+    assert.equal(
+      videoSchema.safeParse({
+        editor: "Unknown",
+        topic: "Spring Release",
+        driveUrl: "https://drive.google.com/file/d/xyz",
+      }).success,
+      false,
+    );
+
+    assert.equal(videoIdSchema.safeParse("not-a-uuid").success, false);
+    assert.equal(
+      updateVideoSchema.safeParse({
+        id: video.id,
+        editor: "Hamza",
+        topic: "Updated Topic",
+        driveUrl: "https://drive.google.com/drive/folders/123",
+      }).success,
+      true,
+    );
+
+    assert.equal(
+      togglePlatformSchema.safeParse({
+        id: video.id,
+        platform: "youtube",
+        published: true,
+      }).success,
+      true,
+    );
+  });
+});
+
+describe("workspace access control", () => {
+  it("scopes Hamza and Nabeel to their own queues", () => {
+    const hamza = resolveWorkspaceAccess({ email: "hamza@codesquad.ai" });
+    assert.equal(hamza.kind, "editor");
+    assert.equal(canManageEditor(hamza, "Hamza"), true);
+    assert.equal(canManageEditor(hamza, "Nabeel"), false);
+    assert.equal(canPublishVideos(hamza), false);
+
+    const nabeel = resolveWorkspaceAccess({ email: "Nabeel@codesquad.ai" });
+    assert.equal(nabeel.kind, "editor");
+    assert.equal(canManageEditor(nabeel, "Nabeel"), true);
+    assert.equal(canManageEditor(nabeel, "Hamza"), false);
+    assert.equal(canPublishVideos(nabeel), false);
+  });
+
+  it("grants management overall access and rejects unmapped users", () => {
+    const management = resolveWorkspaceAccess({ email: "management@codesquad.ai" });
+    assert.equal(management.kind, "management");
+    assert.equal(canManageEditor(management, "Hamza"), true);
+    assert.equal(canManageEditor(management, "Nabeel"), true);
+    assert.equal(canPublishVideos(management), true);
+
+    const outsider = resolveWorkspaceAccess({ email: "guest@example.com" });
+    assert.equal(outsider.kind, "unauthorized");
+    assert.equal(canManageEditor(outsider, "Hamza"), false);
+    assert.equal(canPublishVideos(outsider), false);
+  });
+});
+
+describe("google drive thumbnails", () => {
+  it("extracts file IDs and builds thumbnail URLs for Drive file links", () => {
+    const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz";
+    assert.equal(
+      extractGoogleDriveFileId(`https://drive.google.com/file/d/${id}/view?usp=sharing`),
+      id,
+    );
+    assert.equal(
+      extractGoogleDriveFileId(`https://drive.google.com/file/u/0/d/${id}/edit`),
+      id,
+    );
+    assert.equal(extractGoogleDriveFileId(`https://drive.google.com/open?id=${id}`), id);
+    assert.equal(
+      extractGoogleDriveFileId(`https://drive.google.com/uc?export=download&id=${id}`),
+      id,
+    );
+
+    const urls = getGoogleDriveThumbnailUrls(`https://drive.google.com/file/d/${id}/view`, 800);
+    assert.deepEqual(urls, [
+      `https://drive.google.com/thumbnail?id=${id}&sz=w800`,
+      `https://lh3.googleusercontent.com/d/${id}=w800`,
+    ]);
+  });
+
+  it("returns null/empty for folders and non-Drive URLs", () => {
+    assert.equal(
+      extractGoogleDriveFileId("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQr"),
+      null,
+    );
+    assert.deepEqual(
+      getGoogleDriveThumbnailUrls("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQr"),
+      [],
+    );
+    assert.equal(extractGoogleDriveFileId("https://example.com/file/d/1234567890"), null);
   });
 });

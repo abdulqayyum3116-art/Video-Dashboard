@@ -21,7 +21,7 @@ Open `http://localhost:3000` and sign in with the shared user.
 ## Deploy to Vercel
 
 1. Push this project to a Git repository and import it in Vercel.
-2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to Production, Preview, and Development environments.
+2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to Production, Preview, and Development environments. The older `NEXT_PUBLIC_SUPABASE_ANON_KEY` name is also supported.
 3. Deploy. Add the production URL to Supabase **Authentication → URL Configuration → Site URL**.
 
 Vercel Hobby is intended for personal/non-commercial use. Use an appropriate Vercel plan if this dashboard is operated commercially.
