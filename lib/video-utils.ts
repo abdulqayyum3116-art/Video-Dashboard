@@ -45,6 +45,19 @@ export function extractGoogleDriveFileId(driveUrl: string): string | null {
   return null;
 }
 
+/** Downloads the stored Drive file at its original quality. */
+export function getGoogleDriveDownloadUrl(driveUrl: string): string | null {
+  const fileId = extractGoogleDriveFileId(driveUrl);
+  if (!fileId) return null;
+
+  const download = new URL("https://drive.google.com/uc");
+  download.searchParams.set("export", "download");
+  download.searchParams.set("id", fileId);
+  const resourceKey = new URL(driveUrl).searchParams.get("resourcekey");
+  if (resourceKey) download.searchParams.set("resourcekey", resourceKey);
+  return download.href;
+}
+
 /** Returns ordered candidate thumbnail URLs for a Google Drive file link. */
 export function getGoogleDriveThumbnailUrls(driveUrl: string, width = 800): string[] {
   const fileId = extractGoogleDriveFileId(driveUrl);

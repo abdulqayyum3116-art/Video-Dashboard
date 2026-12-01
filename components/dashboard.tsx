@@ -100,19 +100,31 @@ export function Dashboard({
     month: "long",
   }).format(new Date());
 
+  const signOutButton = (
+    <button type="button" onClick={logout} disabled={signingOut}>
+      <LogOut size={18} aria-hidden="true" />
+      <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+    </button>
+  );
+
   return (
-    <div className="studio" data-sidebar-open={sidebarOpen}>
-      <aside className="studio-rail" aria-label="Workspace sidebar">
-        <div className="rail-heading">
+    <div className="studio" data-sidebar-open={isEditorView ? undefined : sidebarOpen}>
+      {isEditorView ? (
+        <header className="editor-topbar">
           <Brand />
-          <button type="button" className="rail-toggle" title={toggleLabel}
-            aria-label={toggleLabel} aria-expanded={sidebarOpen} aria-controls="sidebar-content"
-            onClick={() => desktop ? setDesktopOpen(!desktopOpen) : setMobileOpen(!mobileOpen)}>
-            {sidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
-          </button>
-        </div>
-        <div id="sidebar-content" className="rail-content" hidden={!sidebarOpen}>
-          {!isEditorView && (
+          <div className="rail-account">{signOutButton}</div>
+        </header>
+      ) : (
+        <aside className="studio-rail" aria-label="Workspace sidebar">
+          <div className="rail-heading">
+            <Brand />
+            <button type="button" className="rail-toggle" title={toggleLabel}
+              aria-label={toggleLabel} aria-expanded={sidebarOpen} aria-controls="sidebar-content"
+              onClick={() => desktop ? setDesktopOpen(!desktopOpen) : setMobileOpen(!mobileOpen)}>
+              {sidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
+            </button>
+          </div>
+          <div id="sidebar-content" className="rail-content" hidden={!sidebarOpen}>
             <div className="queue-picker" role="group" aria-label="Choose a publishing queue">
               <h2>Editor queues</h2>
               {[null, ...editors].map((editor) => (
@@ -124,15 +136,13 @@ export function Dashboard({
                 </button>
               ))}
             </div>
-          )}
-          <div className="rail-account">
-            <span>{isEditorView ? access.editor : "Management"}</span>
-            <button type="button" onClick={logout} disabled={signingOut} aria-label="Sign out">
-              <LogOut size={18} /> <span>{signingOut ? "Signing out…" : "Sign out"}</span>
-            </button>
+            <div className="rail-account">
+              <span>{access.label}</span>
+              {signOutButton}
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
       <main className="studio-main">
         {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
         <header className="studio-heading">

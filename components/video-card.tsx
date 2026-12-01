@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  Download,
   ExternalLink,
   Facebook,
   FileText,
@@ -19,11 +20,13 @@ import { deleteVideo, togglePlatform } from "@/app/actions";
 import type { Editor, PlatformKey, Video } from "@/lib/types";
 import {
   formatVideoDate,
+  getGoogleDriveDownloadUrl,
   isComplete,
   resolveVideoThumbnailUrls,
   statusColumn,
   timestampColumn,
 } from "@/lib/video-utils";
+import { MediaPreview } from "@/components/media-preview";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { VideoModal } from "@/components/video-modal";
 
@@ -63,6 +66,7 @@ export function VideoCard({
 
   const thumbIndex = failedThumbState.urlKey === thumbKey ? failedThumbState.index : 0;
   const activeThumbUrl = thumbnailUrls[thumbIndex] ?? null;
+  const downloadUrl = canTogglePlatforms ? getGoogleDriveDownloadUrl(video.drive_url) : null;
   const isFolderLink = !video.thumbnail_url && video.drive_url.includes("/folders/");
   const complete = isComplete(video);
   const publishedChannels = platforms.filter(({ key }) => video[statusColumn(key)]).length;
@@ -171,6 +175,13 @@ export function VideoCard({
       </div>
 
       <div className="video-link-row">
+        {canTogglePlatforms && <MediaPreview video={video} thumbnail={activeThumbUrl} />}
+        {downloadUrl && (
+          <a className="secondary-button download-video" href={downloadUrl}
+            target="_blank" rel="noopener noreferrer">
+            <Download size={16} aria-hidden="true" /> Download video
+          </a>
+        )}
         <a
           className="drive-link"
           href={video.drive_url}
