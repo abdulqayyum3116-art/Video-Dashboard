@@ -23,7 +23,10 @@ export function EditorColumn({
     <section className="editor-column">
       <header className="editor-header">
         <div className="editor-identity">
-          <span className={`avatar ${editor === "Nabeel" ? "nabeel" : ""}`} aria-hidden="true">
+          <span
+            className={`avatar ${editor === "Nabeel" ? "nabeel" : editor === "Admin" ? "admin" : ""}`}
+            aria-hidden="true"
+          >
             {editor[0]}
           </span>
           <div>

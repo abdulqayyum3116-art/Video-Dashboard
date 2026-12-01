@@ -1,6 +1,6 @@
 import type { Database } from "@/lib/database.types";
 
-export const editors = ["Hamza", "Nabeel"] as const;
+export const editors = ["Hamza", "Nabeel", "Admin"] as const;
 export type Editor = (typeof editors)[number];
 
 export const platformKeys = ["facebook_instagram", "youtube", "linkedin", "threads"] as const;

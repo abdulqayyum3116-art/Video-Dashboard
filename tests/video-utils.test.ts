@@ -79,6 +79,15 @@ describe("validation schemas", () => {
 
     assert.equal(
       videoSchema.safeParse({
+        editor: "Admin",
+        topic: "Company Announcement",
+        driveUrl: "https://drive.google.com/file/d/admin123",
+      }).success,
+      true,
+    );
+
+    assert.equal(
+      videoSchema.safeParse({
         editor: "Unknown",
         topic: "Spring Release",
         driveUrl: "https://drive.google.com/file/d/xyz",
@@ -114,12 +123,14 @@ describe("workspace access control", () => {
     assert.equal(hamza.kind, "editor");
     assert.equal(canManageEditor(hamza, "Hamza"), true);
     assert.equal(canManageEditor(hamza, "Nabeel"), false);
+    assert.equal(canManageEditor(hamza, "Admin"), false);
     assert.equal(canPublishVideos(hamza), false);
 
     const nabeel = resolveWorkspaceAccess({ email: "Nabeel@codesquad.ai" });
     assert.equal(nabeel.kind, "editor");
     assert.equal(canManageEditor(nabeel, "Nabeel"), true);
     assert.equal(canManageEditor(nabeel, "Hamza"), false);
+    assert.equal(canManageEditor(nabeel, "Admin"), false);
     assert.equal(canPublishVideos(nabeel), false);
   });
 
@@ -128,6 +139,7 @@ describe("workspace access control", () => {
     assert.equal(management.kind, "management");
     assert.equal(canManageEditor(management, "Hamza"), true);
     assert.equal(canManageEditor(management, "Nabeel"), true);
+    assert.equal(canManageEditor(management, "Admin"), true);
     assert.equal(canPublishVideos(management), true);
 
     const outsider = resolveWorkspaceAccess({ email: "guest@example.com" });

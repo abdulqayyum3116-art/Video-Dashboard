@@ -105,13 +105,13 @@ export function Dashboard({
             <p>
               {isEditorView
                 ? "Add your ready edits and track publishing across every channel."
-                : "Track every approved edit across Hamza and Nabeel through to the final post."}
+                : "Track every approved edit across Hamza, Nabeel, and Admin through to the final post."}
             </p>
           </div>
           <button
             type="button"
             className="primary-button"
-            onClick={() => setModalEditor(lockedEditor ?? "Hamza")}
+            onClick={() => setModalEditor(lockedEditor ?? "Admin")}
           >
             <Plus size={18} aria-hidden="true" /> Add video
           </button>

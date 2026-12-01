@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition, type FormEvent } fro
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { createVideo, updateVideo } from "@/app/actions";
-import type { Editor, Video } from "@/lib/types";
+import { editors, type Editor, type Video } from "@/lib/types";
 
 function isOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
   const rect = dialog.getBoundingClientRect();
@@ -145,8 +145,11 @@ export function VideoModal({
             aria-describedby={lockedEditor ? editorHelpId : undefined}
             onChange={(e) => setEditor(e.target.value as Editor)}
           >
-            <option value="Hamza">Hamza</option>
-            <option value="Nabeel">Nabeel</option>
+            {(lockedEditor ? [lockedEditor] : editors).map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
           </select>
           {lockedEditor && (
             <span id={editorHelpId} className="helper">

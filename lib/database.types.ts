@@ -12,7 +12,7 @@ export type Database = {
       videos: {
         Row: {
           id: string;
-          editor: "Hamza" | "Nabeel";
+          editor: "Hamza" | "Nabeel" | "Admin";
           topic: string;
           drive_url: string;
           facebook_instagram_status: boolean;
@@ -30,7 +30,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          editor: "Hamza" | "Nabeel";
+          editor: "Hamza" | "Nabeel" | "Admin";
           topic: string;
           drive_url: string;
           facebook_instagram_status?: boolean;
@@ -48,7 +48,7 @@ export type Database = {
         };
         Update: {
           id?: string;
-          editor?: "Hamza" | "Nabeel";
+          editor?: "Hamza" | "Nabeel" | "Admin";
           topic?: string;
           drive_url?: string;
           facebook_instagram_status?: boolean;
