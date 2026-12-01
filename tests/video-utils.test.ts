@@ -32,6 +32,8 @@ const video: Video = {
   youtube_published_at: null,
   linkedin_status: true,
   linkedin_published_at: null,
+  linkedin_codesquad_status: true,
+  linkedin_codesquad_published_at: null,
   threads_status: true,
   threads_published_at: null,
   created_by: null,
@@ -43,9 +45,10 @@ const video: Video = {
 describe("video completion and filtering", () => {
   it("requires every platform to be published", () => {
     assert.equal(isComplete(video), true);
-    assert.equal(publishedCount(video), 4);
+    assert.equal(publishedCount(video), 5);
+    assert.equal(isComplete({ ...video, linkedin_codesquad_status: false }), false);
     assert.equal(isComplete({ ...video, threads_status: false }), false);
-    assert.equal(publishedCount({ ...video, threads_status: false }), 3);
+    assert.equal(publishedCount({ ...video, threads_status: false }), 4);
   });
 
   it("filters completed, in-progress, and searched videos", () => {

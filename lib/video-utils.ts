@@ -103,6 +103,7 @@ export function isComplete(video: Video): boolean {
     video.facebook_instagram_status &&
     video.youtube_status &&
     video.linkedin_status &&
+    video.linkedin_codesquad_status === true &&
     video.threads_status
   );
 }
@@ -112,6 +113,7 @@ export function publishedCount(video: Video): number {
     Number(video.facebook_instagram_status) +
     Number(video.youtube_status) +
     Number(video.linkedin_status) +
+    Number(video.linkedin_codesquad_status === true) +
     Number(video.threads_status)
   );
 }

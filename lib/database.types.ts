@@ -22,7 +22,9 @@ export type Database = {
           youtube_status: boolean;
           youtube_published_at: string | null;
           linkedin_status: boolean;
+          linkedin_codesquad_status: boolean;
           linkedin_published_at: string | null;
+          linkedin_codesquad_published_at: string | null;
           threads_status: boolean;
           threads_published_at: string | null;
           created_by: string | null;
@@ -42,7 +44,9 @@ export type Database = {
           youtube_status?: boolean;
           youtube_published_at?: string | null;
           linkedin_status?: boolean;
+          linkedin_codesquad_status?: boolean;
           linkedin_published_at?: string | null;
+          linkedin_codesquad_published_at?: string | null;
           threads_status?: boolean;
           threads_published_at?: string | null;
           created_by?: string | null;
@@ -62,7 +66,9 @@ export type Database = {
           youtube_status?: boolean;
           youtube_published_at?: string | null;
           linkedin_status?: boolean;
+          linkedin_codesquad_status?: boolean;
           linkedin_published_at?: string | null;
+          linkedin_codesquad_published_at?: string | null;
           threads_status?: boolean;
           threads_published_at?: string | null;
           created_by?: string | null;

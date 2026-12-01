@@ -20,6 +20,7 @@ import { deleteVideo, togglePlatform } from "@/app/actions";
 import type { Editor, PlatformKey, Video } from "@/lib/types";
 import {
   formatVideoDate,
+  publishedCount,
   getGoogleDriveDownloadUrl,
   isComplete,
   resolveVideoThumbnailUrls,
@@ -34,6 +35,7 @@ const platforms: { key: PlatformKey; label: string; icon: typeof Facebook }[] = 
   { key: "facebook_instagram", label: "FB / Insta", icon: Facebook },
   { key: "youtube", label: "YouTube", icon: Youtube },
   { key: "linkedin", label: "LinkedIn", icon: Linkedin },
+  { key: "linkedin_codesquad", label: "LinkedIn CodeSquad", icon: Linkedin },
   { key: "threads", label: "Threads", icon: MoreHorizontal },
 ];
 
@@ -69,7 +71,7 @@ export function VideoCard({
   const downloadUrl = canTogglePlatforms ? getGoogleDriveDownloadUrl(video.drive_url) : null;
   const isFolderLink = !video.thumbnail_url && video.drive_url.includes("/folders/");
   const complete = isComplete(video);
-  const publishedChannels = platforms.filter(({ key }) => video[statusColumn(key)]).length;
+  const publishedChannels = publishedCount(video);
 
   function toggle(platform: PlatformKey, label: string, published: boolean) {
     if (!canTogglePlatforms) return;

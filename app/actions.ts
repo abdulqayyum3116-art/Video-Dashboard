@@ -23,6 +23,8 @@ function platformUpdateFields(platform: PlatformKey, published: boolean): VideoU
       return { youtube_status: published, youtube_published_at: timestamp };
     case "linkedin":
       return { linkedin_status: published, linkedin_published_at: timestamp };
+    case "linkedin_codesquad":
+      return { linkedin_codesquad_status: published, linkedin_codesquad_published_at: timestamp };
     case "threads":
       return { threads_status: published, threads_published_at: timestamp };
   }
