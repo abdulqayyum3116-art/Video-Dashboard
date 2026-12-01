@@ -61,8 +61,16 @@ describe("video completion and filtering", () => {
 });
 
 describe("validation schemas", () => {
-  it("accepts valid Google Drive HTTPS sharing links and rejects spoofed or bare URLs", () => {
+  it("accepts valid Google Drive and Docs HTTPS sharing links and rejects spoofed or bare URLs", () => {
     assert.equal(isValidGoogleDriveUrl("https://drive.google.com/file/d/abc123/view"), true);
+    assert.equal(
+      isValidGoogleDriveUrl("https://docs.google.com/videos/d/18q3s6t8lhvc2YEdRNagM/edit"),
+      true,
+    );
+    assert.equal(
+      isValidGoogleDriveUrl("https://docs.google.com/document/d/1IcZrLpoRWALvZt4ExY/edit"),
+      true,
+    );
     assert.equal(isValidGoogleDriveUrl("https://drive.google.com/"), false);
     assert.equal(isValidGoogleDriveUrl("http://drive.google.com/file/d/abc123"), false);
     assert.equal(isValidGoogleDriveUrl("https://drive.google.com.evil.com/file/d/abc123"), false);
@@ -91,14 +99,14 @@ describe("validation schemas", () => {
     const validWithCaptions = videoSchema.safeParse({
       editor: "Hamza",
       topic: "Captioned Edit",
-      driveUrl: "https://drive.google.com/file/d/video123",
-      captionsUrl: "https://drive.google.com/file/d/captions456",
+      driveUrl: "https://docs.google.com/videos/d/18q3s6t8lhvc2YEdRNagM/edit",
+      captionsUrl: "https://docs.google.com/document/d/1IcZrLpoRWALvZt4ExY/edit",
     });
     assert.equal(validWithCaptions.success, true);
     if (validWithCaptions.success) {
       assert.equal(
         validWithCaptions.data.captionsUrl,
-        "https://drive.google.com/file/d/captions456",
+        "https://docs.google.com/document/d/1IcZrLpoRWALvZt4ExY/edit",
       );
     }
 
@@ -189,6 +197,10 @@ describe("google drive thumbnails", () => {
     assert.equal(extractGoogleDriveFileId(`https://drive.google.com/open?id=${id}`), id);
     assert.equal(
       extractGoogleDriveFileId(`https://drive.google.com/uc?export=download&id=${id}`),
+      id,
+    );
+    assert.equal(
+      extractGoogleDriveFileId(`https://docs.google.com/videos/d/${id}/edit`),
       id,
     );
 

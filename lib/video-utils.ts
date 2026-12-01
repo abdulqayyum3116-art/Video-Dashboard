@@ -13,7 +13,10 @@ export function extractGoogleDriveFileId(driveUrl: string): string | null {
     return null;
   }
 
-  if (parsed.protocol !== "https:" || parsed.hostname !== "drive.google.com") {
+  if (
+    parsed.protocol !== "https:" ||
+    (parsed.hostname !== "drive.google.com" && parsed.hostname !== "docs.google.com")
+  ) {
     return null;
   }
 
@@ -21,7 +24,9 @@ export function extractGoogleDriveFileId(driveUrl: string): string | null {
     return null;
   }
 
-  const fileMatch = parsed.pathname.match(/\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
+  const fileMatch = parsed.pathname.match(
+    /\/(?:file|videos|document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/,
+  );
   if (fileMatch?.[1] && DRIVE_FILE_ID_PATTERN.test(fileMatch[1])) {
     return fileMatch[1];
   }

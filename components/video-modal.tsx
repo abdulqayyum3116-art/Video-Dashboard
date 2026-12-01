@@ -215,7 +215,7 @@ export function VideoModal({
             required
           />
           <span id={driveUrlHelpId} className="helper">
-            Use an HTTPS drive.google.com link shared with your team.
+            Use an HTTPS drive.google.com or docs.google.com link shared with your team.
           </span>
         </div>
         <div className="field">
@@ -230,7 +230,7 @@ export function VideoModal({
               setCaptionsUrl(e.target.value);
               if (error) setError("");
             }}
-            placeholder="https://drive.google.com/file/d/…"
+            placeholder="https://docs.google.com/document/d/…"
             aria-describedby={captionsUrlHelpId}
             autoCorrect="off"
             autoCapitalize="none"
@@ -238,7 +238,7 @@ export function VideoModal({
             enterKeyHint="done"
           />
           <span id={captionsUrlHelpId} className="helper">
-            Optional: HTTPS drive.google.com link to the captions / SRT file.
+            Optional: HTTPS drive.google.com or docs.google.com link for captions.
           </span>
         </div>
         <footer className="modal-footer">
