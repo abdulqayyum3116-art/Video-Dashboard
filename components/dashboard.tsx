@@ -51,6 +51,8 @@ export function Dashboard({
   const [signingOut, startTransition] = useTransition();
   const [filter, setFilter] = useState<VideoFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [modalEditor, setModalEditor] = useState<Editor | null>(null);
   const [selectedEditor, setSelectedEditor] = useState<Editor | null>(null);
   const [toast, setToast] = useState("");
@@ -65,10 +67,30 @@ export function Dashboard({
     [currentEditor, videos],
   );
   const complete = useMemo(() => queue.filter(isComplete).length, [queue]);
-  const filtered = useMemo(
-    () => queue.filter((video) => matchesFilter(video, filter, searchQuery)),
-    [queue, filter, searchQuery],
-  );
+  const filtered = useMemo(() => {
+    const start = startDate ? new Date(`${startDate}T00:00:00`).getTime() : -Infinity;
+    const end = endDate ? new Date(`${endDate}T00:00:00`) : null;
+    if (end) end.setDate(end.getDate() + 1);
+    const endExclusive = end?.getTime() ?? Infinity;
+
+    return queue.filter((video) => {
+      if (!matchesFilter(video, filter, searchQuery)) return false;
+      if (!startDate && !endDate) return true;
+      const addedAt = new Date(video.created_at).getTime();
+      return addedAt >= start && addedAt < endExclusive;
+    });
+  }, [queue, filter, searchQuery, startDate, endDate]);
+
+  function clearDates() {
+    setStartDate("");
+    setEndDate("");
+  }
+
+  function clearFilters() {
+    setSearchQuery("");
+    setFilter("all");
+    clearDates();
+  }
   const statusFilters = [
     { value: "all", label: "Total videos", count: queue.length, icon: LibraryBig },
     { value: "in_progress", label: "In progress", count: queue.length - complete, icon: Clock3 },
@@ -188,6 +210,22 @@ export function Dashboard({
               )}
             </search>
           </header>
+          <fieldset className="queue-date-filter">
+            <legend>Date added</legend>
+            <label>
+              From
+              <input className="input" type="date" value={startDate} max={endDate || undefined}
+                onChange={(event) => setStartDate(event.target.value)} />
+            </label>
+            <label>
+              Through
+              <input className="input" type="date" value={endDate} min={startDate || undefined}
+                onChange={(event) => setEndDate(event.target.value)} />
+            </label>
+            {(startDate || endDate) && (
+              <button type="button" className="secondary-button" onClick={clearDates}>Clear dates</button>
+            )}
+          </fieldset>
           {filtered.length ? (
             <div className="library-feed">
               {filtered.map(video => (
@@ -200,7 +238,7 @@ export function Dashboard({
               <Film size={30} aria-hidden="true" />
               <h3>{queue.length ? "No matching videos" : "This queue is empty"}</h3>
               {queue.length ? (
-                <button type="button" className="secondary-button" onClick={() => { setSearchQuery(""); setFilter("all"); }}>Clear filters</button>
+                <button type="button" className="secondary-button" onClick={clearFilters}>Clear filters</button>
               ) : (
                 <button type="button" className="secondary-button" onClick={() => setModalEditor(currentEditor ?? "Admin")}>Add the first video</button>
               )}
