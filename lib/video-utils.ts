@@ -55,6 +55,36 @@ export function getGoogleDriveThumbnailUrls(driveUrl: string, width = 800): stri
   ];
 }
 
+/**
+ * Resolves ordered thumbnail image URLs, prioritizing an explicit custom thumbnail link
+ * (converting Google Drive file links to image endpoints) and falling back to `driveUrl`.
+ */
+export function resolveVideoThumbnailUrls(
+  driveUrl: string,
+  thumbnailUrl?: string | null,
+  width = 800,
+): string[] {
+  const candidates: string[] = [];
+  const custom = thumbnailUrl?.trim();
+
+  if (custom) {
+    const driveThumbUrls = getGoogleDriveThumbnailUrls(custom, width);
+    if (driveThumbUrls.length > 0) {
+      candidates.push(...driveThumbUrls);
+    } else {
+      candidates.push(custom);
+    }
+  }
+
+  for (const url of getGoogleDriveThumbnailUrls(driveUrl, width)) {
+    if (!candidates.includes(url)) {
+      candidates.push(url);
+    }
+  }
+
+  return candidates;
+}
+
 export function isComplete(video: Video): boolean {
   return (
     video.facebook_instagram_status &&

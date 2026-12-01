@@ -22,6 +22,15 @@ export function isValidGoogleDriveUrl(value: string): boolean {
   }
 }
 
+/** Validates that a URL is a valid HTTPS URL. */
+export function isValidHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export const videoIdSchema = z.string().uuid("Invalid video ID.");
 
 export const videoSchema = z.object({
@@ -47,6 +56,16 @@ export const videoSchema = z.object({
     .refine(
       (url) => url === "" || isValidGoogleDriveUrl(url),
       "Use an HTTPS Google Drive or Google Docs link for captions (drive.google.com or docs.google.com).",
+    )
+    .transform((url) => (url === "" ? null : url)),
+  thumbnailUrl: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine(
+      (url) => url === "" || isValidHttpsUrl(url),
+      "Use a valid HTTPS link for the thumbnail.",
     )
     .transform((url) => (url === "" ? null : url)),
 });

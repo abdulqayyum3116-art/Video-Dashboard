@@ -19,8 +19,8 @@ import { deleteVideo, togglePlatform } from "@/app/actions";
 import type { Editor, PlatformKey, Video } from "@/lib/types";
 import {
   formatVideoDate,
-  getGoogleDriveThumbnailUrls,
   isComplete,
+  resolveVideoThumbnailUrls,
   statusColumn,
   timestampColumn,
 } from "@/lib/video-utils";
@@ -51,19 +51,19 @@ export function VideoCard({
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState("");
 
+  const thumbKey = `${video.drive_url}|${video.thumbnail_url ?? ""}`;
   const thumbnailUrls = useMemo(
-    () => getGoogleDriveThumbnailUrls(video.drive_url),
-    [video.drive_url],
+    () => resolveVideoThumbnailUrls(video.drive_url, video.thumbnail_url),
+    [video.drive_url, video.thumbnail_url],
   );
   const [failedThumbState, setFailedThumbState] = useState<{ urlKey: string; index: number }>({
-    urlKey: video.drive_url,
+    urlKey: thumbKey,
     index: 0,
   });
 
-  const thumbIndex =
-    failedThumbState.urlKey === video.drive_url ? failedThumbState.index : 0;
+  const thumbIndex = failedThumbState.urlKey === thumbKey ? failedThumbState.index : 0;
   const activeThumbUrl = thumbnailUrls[thumbIndex] ?? null;
-  const isFolderLink = video.drive_url.includes("/folders/");
+  const isFolderLink = !video.thumbnail_url && video.drive_url.includes("/folders/");
   const complete = isComplete(video);
   const publishedChannels = platforms.filter(({ key }) => video[statusColumn(key)]).length;
 
@@ -118,7 +118,7 @@ export function VideoCard({
               referrerPolicy="no-referrer"
               className="video-thumb-img"
               onError={() =>
-                setFailedThumbState({ urlKey: video.drive_url, index: thumbIndex + 1 })
+                setFailedThumbState({ urlKey: thumbKey, index: thumbIndex + 1 })
               }
             />
             <span className="video-thumb-badge" aria-hidden="true">

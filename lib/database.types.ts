@@ -16,6 +16,7 @@ export type Database = {
           topic: string;
           drive_url: string;
           captions_url: string | null;
+          thumbnail_url: string | null;
           facebook_instagram_status: boolean;
           facebook_instagram_published_at: string | null;
           youtube_status: boolean;
@@ -35,6 +36,7 @@ export type Database = {
           topic: string;
           drive_url: string;
           captions_url?: string | null;
+          thumbnail_url?: string | null;
           facebook_instagram_status?: boolean;
           facebook_instagram_published_at?: string | null;
           youtube_status?: boolean;
@@ -54,6 +56,7 @@ export type Database = {
           topic?: string;
           drive_url?: string;
           captions_url?: string | null;
+          thumbnail_url?: string | null;
           facebook_instagram_status?: boolean;
           facebook_instagram_published_at?: string | null;
           youtube_status?: boolean;

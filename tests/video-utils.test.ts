@@ -8,6 +8,7 @@ import {
   isComplete,
   matchesFilter,
   publishedCount,
+  resolveVideoThumbnailUrls,
 } from "../lib/video-utils.ts";
 import {
   isValidGoogleDriveUrl,
@@ -24,6 +25,7 @@ const video: Video = {
   topic: "Q4 Product Launch Recap",
   drive_url: "https://drive.google.com/file/d/1",
   captions_url: null,
+  thumbnail_url: null,
   facebook_instagram_status: true,
   facebook_instagram_published_at: null,
   youtube_status: true,
@@ -101,6 +103,7 @@ describe("validation schemas", () => {
       topic: "Captioned Edit",
       driveUrl: "https://docs.google.com/videos/d/18q3s6t8lhvc2YEdRNagM/edit",
       captionsUrl: "https://docs.google.com/document/d/1IcZrLpoRWALvZt4ExY/edit",
+      thumbnailUrl: "https://drive.google.com/file/d/thumb789/view",
     });
     assert.equal(validWithCaptions.success, true);
     if (validWithCaptions.success) {
@@ -108,7 +111,21 @@ describe("validation schemas", () => {
         validWithCaptions.data.captionsUrl,
         "https://docs.google.com/document/d/1IcZrLpoRWALvZt4ExY/edit",
       );
+      assert.equal(
+        validWithCaptions.data.thumbnailUrl,
+        "https://drive.google.com/file/d/thumb789/view",
+      );
     }
+
+    assert.equal(
+      videoSchema.safeParse({
+        editor: "Hamza",
+        topic: "Invalid Thumbnail",
+        driveUrl: "https://drive.google.com/file/d/video123",
+        thumbnailUrl: "http://example.com/thumb.png",
+      }).success,
+      false,
+    );
 
     assert.equal(
       videoSchema.safeParse({
@@ -221,5 +238,32 @@ describe("google drive thumbnails", () => {
       [],
     );
     assert.equal(extractGoogleDriveFileId("https://example.com/file/d/1234567890"), null);
+  });
+
+  it("prioritizes custom thumbnail links before falling back to video Drive link", () => {
+    const videoId = "1AbCdEfGhIjKlMnOpQrStUvWxYz";
+    const thumbId = "9ZyXwVuTsRqPoNmLkJiHgFeDcBa";
+
+    assert.deepEqual(
+      resolveVideoThumbnailUrls(
+        `https://drive.google.com/file/d/${videoId}/view`,
+        `https://drive.google.com/file/d/${thumbId}/view`,
+        800,
+      ),
+      [
+        `https://drive.google.com/thumbnail?id=${thumbId}&sz=w800`,
+        `https://lh3.googleusercontent.com/d/${thumbId}=w800`,
+        `https://drive.google.com/thumbnail?id=${videoId}&sz=w800`,
+        `https://lh3.googleusercontent.com/d/${videoId}=w800`,
+      ],
+    );
+
+    assert.deepEqual(
+      resolveVideoThumbnailUrls(
+        "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQr",
+        "https://cdn.example.com/poster.webp",
+      ),
+      ["https://cdn.example.com/poster.webp"],
+    );
   });
 });

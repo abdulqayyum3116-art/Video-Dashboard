@@ -40,11 +40,14 @@ export function VideoModal({
   const driveUrlHelpId = useId();
   const captionsUrlId = useId();
   const captionsUrlHelpId = useId();
+  const thumbnailUrlId = useId();
+  const thumbnailUrlHelpId = useId();
 
   const [editor, setEditor] = useState<Editor>(lockedEditor ?? video?.editor ?? initialEditor);
   const [topic, setTopic] = useState(video?.topic ?? "");
   const [driveUrl, setDriveUrl] = useState(video?.drive_url ?? "");
   const [captionsUrl, setCaptionsUrl] = useState(video?.captions_url ?? "");
+  const [thumbnailUrl, setThumbnailUrl] = useState(video?.thumbnail_url ?? "");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -103,12 +106,14 @@ export function VideoModal({
             topic,
             driveUrl,
             captionsUrl,
+            thumbnailUrl,
           })
         : await createVideo({
             editor: effectiveEditor,
             topic,
             driveUrl,
             captionsUrl,
+            thumbnailUrl,
           });
       if (!result.ok) {
         setError(result.error);
@@ -235,10 +240,33 @@ export function VideoModal({
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            enterKeyHint="done"
+            enterKeyHint="next"
           />
           <span id={captionsUrlHelpId} className="helper">
             Optional: HTTPS drive.google.com or docs.google.com link for captions.
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor={thumbnailUrlId}>Thumbnail link (optional)</label>
+          <input
+            id={thumbnailUrlId}
+            name="thumbnailUrl"
+            className="input"
+            type="url"
+            value={thumbnailUrl}
+            onChange={(e) => {
+              setThumbnailUrl(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder="https://drive.google.com/file/d/… or https://…"
+            aria-describedby={thumbnailUrlHelpId}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="done"
+          />
+          <span id={thumbnailUrlHelpId} className="helper">
+            Optional: HTTPS image URL or Google Drive image file link.
           </span>
         </div>
         <footer className="modal-footer">

@@ -53,6 +53,34 @@ function mapActionError(error: unknown, fallback: string): string {
     return error.message;
   }
   console.error("[ContentFlow action error]", error);
+
+  if (typeof error === "object" && error !== null) {
+    const code = "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+    const message =
+      "message" in error ? String((error as { message?: unknown }).message ?? "") : "";
+
+    if (code === "23514") {
+      if (message.includes("videos_captions_url_check")) {
+        return "Captions URL rejected by database constraint. Run supabase/migrations/202612010005_allow_google_docs_links.sql in Supabase SQL Editor.";
+      }
+      if (message.includes("videos_thumbnail_url_check")) {
+        return "Thumbnail URL rejected by database constraint. Run supabase/migrations/202612010006_add_thumbnail_url.sql in Supabase SQL Editor.";
+      }
+      if (message.includes("videos_drive_url_check")) {
+        return "Video URL rejected by database constraint. Run supabase/migrations/202612010005_allow_google_docs_links.sql in Supabase SQL Editor.";
+      }
+      if (message.includes("videos_editor_check")) {
+        return "Editor rejected by database constraint. Run supabase/migrations/202612010003_add_admin_editor.sql in Supabase SQL Editor.";
+      }
+    }
+    if (code === "42703" || code === "PGRST204") {
+      return "Database column is missing. Run the pending SQL migrations in Supabase SQL Editor.";
+    }
+    if (code === "42501") {
+      return message || "You do not have permission for this action.";
+    }
+  }
+
   return fallback;
 }
 
@@ -61,10 +89,12 @@ export async function createVideo(input: {
   topic: string;
   driveUrl: string;
   captionsUrl?: string | null;
+  thumbnailUrl?: string | null;
 }): Promise<ActionResult> {
   const parsed = videoSchema.safeParse({
     ...input,
     captionsUrl: input.captionsUrl ?? "",
+    thumbnailUrl: input.thumbnailUrl ?? "",
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the video details." };
@@ -87,6 +117,7 @@ export async function createVideo(input: {
       topic: parsed.data.topic,
       drive_url: parsed.data.driveUrl,
       captions_url: parsed.data.captionsUrl,
+      thumbnail_url: parsed.data.thumbnailUrl,
       created_by: user.id,
       updated_by: user.id,
     });
@@ -104,10 +135,12 @@ export async function updateVideo(input: {
   topic: string;
   driveUrl: string;
   captionsUrl?: string | null;
+  thumbnailUrl?: string | null;
 }): Promise<ActionResult> {
   const parsed = updateVideoSchema.safeParse({
     ...input,
     captionsUrl: input.captionsUrl ?? "",
+    thumbnailUrl: input.thumbnailUrl ?? "",
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the video details." };
@@ -132,6 +165,7 @@ export async function updateVideo(input: {
         topic: parsed.data.topic,
         drive_url: parsed.data.driveUrl,
         captions_url: parsed.data.captionsUrl,
+        thumbnail_url: parsed.data.thumbnailUrl,
         updated_by: user.id,
       })
       .eq("id", parsed.data.id);
