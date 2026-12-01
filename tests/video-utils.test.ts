@@ -23,6 +23,7 @@ const video: Video = {
   editor: "Hamza",
   topic: "Q4 Product Launch Recap",
   drive_url: "https://drive.google.com/file/d/1",
+  captions_url: null,
   facebook_instagram_status: true,
   facebook_instagram_published_at: null,
   youtube_status: true,
@@ -77,13 +78,38 @@ describe("validation schemas", () => {
       true,
     );
 
+    const validWithoutCaptions = videoSchema.safeParse({
+      editor: "Admin",
+      topic: "Company Announcement",
+      driveUrl: "https://drive.google.com/file/d/admin123",
+    });
+    assert.equal(validWithoutCaptions.success, true);
+    if (validWithoutCaptions.success) {
+      assert.equal(validWithoutCaptions.data.captionsUrl, null);
+    }
+
+    const validWithCaptions = videoSchema.safeParse({
+      editor: "Hamza",
+      topic: "Captioned Edit",
+      driveUrl: "https://drive.google.com/file/d/video123",
+      captionsUrl: "https://drive.google.com/file/d/captions456",
+    });
+    assert.equal(validWithCaptions.success, true);
+    if (validWithCaptions.success) {
+      assert.equal(
+        validWithCaptions.data.captionsUrl,
+        "https://drive.google.com/file/d/captions456",
+      );
+    }
+
     assert.equal(
       videoSchema.safeParse({
-        editor: "Admin",
-        topic: "Company Announcement",
-        driveUrl: "https://drive.google.com/file/d/admin123",
+        editor: "Hamza",
+        topic: "Invalid Captions",
+        driveUrl: "https://drive.google.com/file/d/video123",
+        captionsUrl: "https://example.com/captions.srt",
       }).success,
-      true,
+      false,
     );
 
     assert.equal(

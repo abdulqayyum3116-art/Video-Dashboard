@@ -475,6 +475,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .video-link-row {
   margin-block-start: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }
 
 .drive-link {

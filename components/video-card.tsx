@@ -6,6 +6,7 @@ import {
   Check,
   ExternalLink,
   Facebook,
+  FileText,
   FileVideo2,
   Linkedin,
   MoreHorizontal,
@@ -178,6 +179,17 @@ export function VideoCard({
         >
           Open Drive file <ExternalLink size={14} aria-hidden="true" />
         </a>
+        {video.captions_url && (
+          <a
+            className="drive-link captions-link"
+            href={video.captions_url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <FileText size={14} aria-hidden="true" /> Open captions{" "}
+            <ExternalLink size={13} aria-hidden="true" />
+          </a>
+        )}
       </div>
 
       {error && (

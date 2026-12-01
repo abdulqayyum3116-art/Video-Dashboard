@@ -38,10 +38,13 @@ export function VideoModal({
   const topicHelpId = useId();
   const driveUrlId = useId();
   const driveUrlHelpId = useId();
+  const captionsUrlId = useId();
+  const captionsUrlHelpId = useId();
 
   const [editor, setEditor] = useState<Editor>(lockedEditor ?? video?.editor ?? initialEditor);
   const [topic, setTopic] = useState(video?.topic ?? "");
   const [driveUrl, setDriveUrl] = useState(video?.drive_url ?? "");
+  const [captionsUrl, setCaptionsUrl] = useState(video?.captions_url ?? "");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -94,8 +97,19 @@ export function VideoModal({
     setError("");
     startTransition(async () => {
       const result = video
-        ? await updateVideo({ id: video.id, editor: effectiveEditor, topic, driveUrl })
-        : await createVideo({ editor: effectiveEditor, topic, driveUrl });
+        ? await updateVideo({
+            id: video.id,
+            editor: effectiveEditor,
+            topic,
+            driveUrl,
+            captionsUrl,
+          })
+        : await createVideo({
+            editor: effectiveEditor,
+            topic,
+            driveUrl,
+            captionsUrl,
+          });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -197,11 +211,34 @@ export function VideoModal({
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            enterKeyHint="done"
+            enterKeyHint="next"
             required
           />
           <span id={driveUrlHelpId} className="helper">
             Use an HTTPS drive.google.com link shared with your team.
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor={captionsUrlId}>Captions Google Drive link (optional)</label>
+          <input
+            id={captionsUrlId}
+            name="captionsUrl"
+            className="input"
+            type="url"
+            value={captionsUrl}
+            onChange={(e) => {
+              setCaptionsUrl(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder="https://drive.google.com/file/d/…"
+            aria-describedby={captionsUrlHelpId}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="done"
+          />
+          <span id={captionsUrlHelpId} className="helper">
+            Optional: HTTPS drive.google.com link to the captions / SRT file.
           </span>
         </div>
         <footer className="modal-footer">

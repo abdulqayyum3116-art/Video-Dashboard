@@ -60,8 +60,12 @@ export async function createVideo(input: {
   editor: string;
   topic: string;
   driveUrl: string;
+  captionsUrl?: string | null;
 }): Promise<ActionResult> {
-  const parsed = videoSchema.safeParse(input);
+  const parsed = videoSchema.safeParse({
+    ...input,
+    captionsUrl: input.captionsUrl ?? "",
+  });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the video details." };
   }
@@ -82,6 +86,7 @@ export async function createVideo(input: {
       editor: parsed.data.editor,
       topic: parsed.data.topic,
       drive_url: parsed.data.driveUrl,
+      captions_url: parsed.data.captionsUrl,
       created_by: user.id,
       updated_by: user.id,
     });
@@ -98,8 +103,12 @@ export async function updateVideo(input: {
   editor: string;
   topic: string;
   driveUrl: string;
+  captionsUrl?: string | null;
 }): Promise<ActionResult> {
-  const parsed = updateVideoSchema.safeParse(input);
+  const parsed = updateVideoSchema.safeParse({
+    ...input,
+    captionsUrl: input.captionsUrl ?? "",
+  });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the video details." };
   }
@@ -122,6 +131,7 @@ export async function updateVideo(input: {
         editor: parsed.data.editor,
         topic: parsed.data.topic,
         drive_url: parsed.data.driveUrl,
+        captions_url: parsed.data.captionsUrl,
         updated_by: user.id,
       })
       .eq("id", parsed.data.id);

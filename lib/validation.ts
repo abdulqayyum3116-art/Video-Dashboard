@@ -29,6 +29,16 @@ export const videoSchema = z.object({
     .trim()
     .url("Enter a valid Google Drive URL.")
     .refine(isValidGoogleDriveUrl, "Use an HTTPS Google Drive sharing link (https://drive.google.com/...)."),
+  captionsUrl: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine(
+      (url) => url === "" || isValidGoogleDriveUrl(url),
+      "Use an HTTPS Google Drive sharing link (https://drive.google.com/...) for captions.",
+    )
+    .transform((url) => (url === "" ? null : url)),
 });
 
 export const updateVideoSchema = videoSchema.extend({
