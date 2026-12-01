@@ -1,3 +1,5 @@
+﻿import { Brand } from "@/components/brand";
+
 export default function Loading() {
-  return <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#667085" }}>Loading publishing queue…</main>;
+  return <main className="error-shell"><div className="error-card" role="status"><Brand /><p>Loading publishing queue…</p></div></main>;
 }

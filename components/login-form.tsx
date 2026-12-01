@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LogIn } from "lucide-react";
+import { Eye, EyeOff, KeyRound, LockKeyhole, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm() {
@@ -35,8 +35,9 @@ export function LoginForm() {
 
   return (
     <div className="login-card">
-      <h2 id={headingId}>Welcome back</h2>
-      <p>Sign in with the shared team account to manage your publishing queue.</p>
+      <span className="entry-icon" aria-hidden="true"><KeyRound size={24} /></span>
+      <h1 id={headingId}>Welcome back<span>.</span></h1>
+      <p>Sign in to your team workspace to manage your publishing queue.</p>
       <form onSubmit={submit} aria-labelledby={headingId}>
         {error && (
           <p className="form-error" role="alert" aria-live="polite">
@@ -45,7 +46,9 @@ export function LoginForm() {
         )}
         <div className="field">
           <label htmlFor={emailId}>Team email</label>
+          <div className="input-wrap"><Mail size={18} aria-hidden="true" />
           <input
+            placeholder="you@company.com"
             className="input"
             id={emailId}
             name="email"
@@ -60,14 +63,17 @@ export function LoginForm() {
             }}
             required
           />
+          </div>
         </div>
         <div className="field">
           <label htmlFor={passwordId}>Password</label>
-          <div className="password-wrap">
+          <div className="password-wrap input-wrap">
+            <LockKeyhole size={18} aria-hidden="true" />
             <input
               className="input password-input"
               id={passwordId}
               name="password"
+              placeholder="Enter your password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               enterKeyHint="done"
@@ -94,7 +100,7 @@ export function LoginForm() {
             "Signing in…"
           ) : (
             <>
-              <LogIn size={17} aria-hidden="true" /> Sign in to dashboard
+              Sign in to workspace
             </>
           )}
         </button>

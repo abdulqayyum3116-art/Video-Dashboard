@@ -64,6 +64,7 @@ export function VideoCard({
   const activeThumbUrl = thumbnailUrls[thumbIndex] ?? null;
   const isFolderLink = video.drive_url.includes("/folders/");
   const complete = isComplete(video);
+  const publishedChannels = platforms.filter(({ key }) => video[statusColumn(key)]).length;
 
   function toggle(platform: PlatformKey, label: string, published: boolean) {
     if (!canTogglePlatforms) return;
@@ -183,6 +184,11 @@ export function VideoCard({
         </p>
       )}
 
+      <div className="channel-summary">
+        <span>Channel progress</span>
+        <span>{publishedChannels} of {platforms.length} published</span>
+      </div>
+      <progress className="channel-progress" value={publishedChannels} max={platforms.length} aria-label="Published channels" />
       {canTogglePlatforms ? (
         <div className="platforms" aria-label="Publishing status">
           {platforms.map(({ key, label, icon: Icon }) => {

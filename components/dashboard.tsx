@@ -5,18 +5,18 @@ import { useRouter } from "next/navigation";
 import {
   BarChart3,
   CheckCircle2,
-  Clapperboard,
+  CalendarDays,
   Clock3,
   LogOut,
   Plus,
   Search,
-  Video as VideoIcon,
   X,
 } from "lucide-react";
 import { signOut } from "@/app/actions";
 import { canPublishVideos, type WorkspaceAccess } from "@/lib/auth";
 import { editors, type Editor, type Video } from "@/lib/types";
 import { isComplete, matchesFilter, type VideoFilter } from "@/lib/video-utils";
+import { Brand } from "@/components/brand";
 import { EditorColumn } from "@/components/editor-column";
 import { VideoModal } from "@/components/video-modal";
 
@@ -76,12 +76,7 @@ export function Dashboard({
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <Clapperboard size={21} />
-          </span>
-          <span>ContentFlow</span>
-        </div>
+        <Brand />
         <div className="top-actions">
           <span className="team-pill">
             <span className="team-dot" aria-hidden="true" />{" "}
@@ -105,7 +100,7 @@ export function Dashboard({
         )}
         <section className="hero">
           <div>
-            <span className="date-label">{date}</span>
+            <span className="date-label"><CalendarDays size={15} aria-hidden="true" />{date}</span>
             <h1>{isEditorView ? `${access.editor}’s publishing queue` : "Publishing overview"}</h1>
             <p>
               {isEditorView
@@ -150,9 +145,10 @@ export function Dashboard({
             </div>
           </div>
         </section>
+        <div className="queue-heading"><h2>Publishing queue</h2><span>{filtered.length} {filtered.length === 1 ? "video" : "videos"}</span></div>
         <div className="toolbar">
           <div className="toolbar-controls">
-            <div className="tabs" role="tablist" aria-label="Filter videos">
+            <div className="tabs" role="group" aria-label="Filter videos">
               {(
                 [
                   ["all", "All videos"],
@@ -164,8 +160,7 @@ export function Dashboard({
                   key={value}
                   type="button"
                   className={`tab ${filter === value ? "active" : ""}`}
-                  role="tab"
-                  aria-selected={filter === value}
+                  aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
                 >
                   {label}
@@ -196,10 +191,6 @@ export function Dashboard({
               )}
             </search>
           </div>
-          <span className="video-count">
-            <VideoIcon size={16} aria-hidden="true" /> {filtered.length}{" "}
-            {filtered.length === 1 ? "video" : "videos"} shown
-          </span>
         </div>
         <section className={`editor-grid ${isEditorView ? "single" : ""}`}>
           {visibleEditors.map((editor) => (
